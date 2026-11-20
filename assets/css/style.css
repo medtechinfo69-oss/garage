@@ -27,6 +27,14 @@
 
 * { box-sizing: border-box; }
 
+html, body { max-width: 100%; }
+/* Pas de overflow-x:hidden ici : cela neutralise le défilement horizontal de
+   .table-responsive (colonnes inaccessibles). Seuls les éléments réellement
+   sortants de l'écran sont masqués (sidebar hors-canvas, dropdowns). */
+body.app-body { overflow-x: hidden; }
+img, video, canvas, svg { max-width: 100%; }
+input, select, textarea, button { max-width: 100%; }
+
 body.app-body {
   background: var(--body-bg);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -298,7 +306,9 @@ body.app-body {
 .notif-row { color: var(--ink); }
 .notif-row .text-body-secondary { color: var(--ink-soft) !important; }
 .notif-row--read {
-  background: #f8f9fa;               /* light theme */
+  /* thème clair : pas de commentaire ici, un « /* » dans une valeur
+     avalerait les règles suivantes jusqu'à la prochaine « */ ». */
+  background: #f8f9fa;
   color: var(--ink);
 }
 .notif-row--unread { background: #ffffff; color: var(--ink); }
@@ -696,6 +706,9 @@ html[data-theme="dark"] .sidebar-nav .nav-link.active {
   min-width: 0;
   overflow: hidden;
 }
+/* Valeurs chiffrées (0, 0,00 CAD…) : jamais rognées — la carte s'élargit
+   au besoin via wrap sur le conteneur, pas de troncature du contenu. */
+.stat-card .stat-value { overflow-wrap: break-word; }
 .stat-card .stat-icon {
   width: 46px; height: 46px; border-radius: 12px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -708,33 +721,50 @@ html[data-theme="dark"] .sidebar-nav .nav-link.active {
 /* Groupe « présence » (carte mécaniciens) : deux sous-stats alignées */
 .stat-presence {
   display: flex; align-items: flex-start; gap: 1.25rem;
-  text-align: right; flex-shrink: 0; min-width: 0;
+  text-align: right; flex-shrink: 0;
 }
 .stat-presence-item {
   min-width: 0; display: flex; flex-direction: column; justify-content: center;
 }
 .stat-main { min-width: 0; flex: 1 1 auto; }
+
+/* Carte mécaniciens (plus large) : dans la grille desktop elle est voisine
+   de colonnes égales ; sans garde-fous, son libellé principal se replie
+   lettre par lettre et le bloc « présence » sort de la carte. On laisse
+   chaque bloc se réduire (min-width:0) et les sous-stats passer à la ligne
+   si la place manque — le rendu desktop large reste inchangé. */
+.stat-col-wide .stat-card .card-body { flex-wrap: wrap; }
+.stat-col-wide .stat-main { flex: 1 1 9rem; min-width: 0; }
+.stat-col-wide .stat-presence { min-width: 0; flex: 0 1 auto; flex-wrap: wrap; gap: .4rem 1.25rem; }
+.stat-col-wide .stat-presence-item { min-width: 0; }
+.stat-col-wide .stat-presence .stat-label { white-space: normal; }
+.stat-col-wide .stat-label { overflow-wrap: break-word; word-break: normal; }
  
 @media (max-width: 991.98px) {
   .row > .stat-col-wide { flex: 0 0 100%; max-width: 100%; width: 100%; }
   .stat-card .card-body { gap: .85rem !important; }
-  .stat-main { flex: 1 1 0; }
+  /* La carte mécaniciens doit pouvoir se réduire : sans min-width:0 les
+     libellés gardent leur largeur intrinsèque et débordent de la carte
+     sur desktop (3 cartes par ligne entre 768 et 1199px). */
+  .stat-main { flex: 1 1 0; min-width: 0; }
   .stat-presence {
     flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
     align-items: center;
-    gap: .9rem;
+    gap: .4rem 1rem;
     text-align: center;
   }
   .stat-presence-item {
-    min-width: 88px;
+    min-width: 0;
     align-items: center;
   }
-  .stat-presence-item + .stat-presence-item {
-    padding-left: .8rem;
-    border-left: 1px solid var(--line-soft);
+  .stat-presence .stat-label {
+    white-space: normal;
+    text-align: center;
   }
-  .stat-presence .stat-label { text-align: center; }
 }
+ 
  
 @media (max-width: 767.98px) {
   .card { border-radius: 10px; }
@@ -2131,8 +2161,17 @@ html[data-theme="dark"] .drs-label {
   .table-responsive { border-radius: 10px; }
 }
 @media (max-width: 575.98px) {
-  .app-navbar .container-fluid { padding-inline: .55rem; }
-  .brand-name { font-size: .83rem; }
+  :root { --navbar-h: 56px; }
+  .app-navbar { height: var(--navbar-h); }
+  .app-navbar .container-fluid { padding-inline: .4rem; gap: .28rem !important; }
+  .app-navbar .brand-block { margin-right: 0 !important; }
+  .app-navbar .brand-logo-wrap { width: 32px; height: 32px; }
+  .app-navbar .brand-logo { height: 28px; }
+  .app-navbar .ms-auto { gap: .28rem !important; }
+  .app-navbar .icon-btn,
+  .app-navbar .notif-trigger,
+  .app-navbar .sidebar-toggler { width: 34px; height: 34px; border-radius: 9px; }
+  .brand-name { display: none; }
   .brand-tagline { display: none; }
   .global-search { display: none; }
   .page-title h1 { font-size: 1.22rem; }
@@ -2140,8 +2179,10 @@ html[data-theme="dark"] .drs-label {
   .flash-alert { font-size: .85rem; }
   .btn-clock { min-width: 0; width: 100%; }
   .content-inner { padding-top: .75rem; padding-bottom: 1.25rem; }
-  .notif-dropdown { width: min(270px, calc(100vw - .75rem)); right: -10px; }
+  .notif-dropdown { width: calc(100vw - 1rem); right: 0; }
   .page-title > .btn { width: 100%; justify-content: center; }
+  .row { --bs-gutter-x: .75rem; }
+  .container-fluid, .content-inner { max-width: 100vw; }
 }
 
 /* ---------- Impression (devis / facture) ---------- */
@@ -2475,6 +2516,25 @@ html[data-theme="dark"] .drs-label {
 .doc-sheet .doc-table { min-width: 560px; }
 
 /* ---------- Sidebar : voile + hauteur mobile ---------- */
+@media (max-width: 991.98px) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  /* Pas de overflow-x sur ces conteneurs : masquer le débordement ici
+     rendrait .table-responsive et .doc-lines impossibles à faire défiler. */
+  .app-wrapper { width: 100%; max-width: 100vw; }
+  .main-content { width: 100%; max-width: 100vw; }
+  .content-inner { width: 100%; max-width: 100vw; }
+  .app-sidebar.sidebar-collapsed,
+  body.rail-collapsed .app-sidebar.sidebar-collapsed {
+    width: min(280px, 82vw);
+    min-width: 0;
+  }
+  .app-sidebar.sidebar-collapsed .nav-txt,
+  .app-sidebar.sidebar-collapsed .nav-section-txt,
+  .app-sidebar.sidebar-collapsed .sidebar-top-label,
+  .app-sidebar.sidebar-collapsed .nav-badge { display: initial; }
+  .app-sidebar.sidebar-collapsed .nav-link { justify-content: flex-start; }
+  .sidebar-backdrop { bottom: 0; bottom: env(safe-area-inset-bottom); }
+}
 .sidebar-backdrop {
   position: fixed; inset: var(--navbar-h) 0 0 0; z-index: 1035;
   background: rgba(15, 22, 32, .5);
@@ -4347,7 +4407,10 @@ html:not([data-theme="light"]) .login-subtitle { color: var(--ink-muted) !import
    17. RESPONSIVE HARDENING �?" confort tablette / mobile
    ----------------------------------------------------------------
    Complète le design existant sans rien changer au style desktop :
-   cibles tactiles �?� 40px, anti-zoom iOS, garde-fous anti-débordement.
+   cibles tactiles >= 44px, anti-zoom iOS, garde-fous anti-débordement.
+   NOTE : pas de overflow-x sur html/body ici — un contexte de
+   défilement sur <body> bloque le scroll horizontal de
+   .table-responsive et rend les colonnes de droite inaccessibles.
    ============================================================ */
 
 /* Images et médias : jamais plus larges que leur conteneur */
@@ -4381,8 +4444,9 @@ img, svg, video { max-width: 100%; height: auto; }
 /* ---------- Mobile (�?� 767.98px) ---------- */
 @media (max-width: 767.98px) {
   /* Garde-fou anti-débordement horizontal global
-     (la sidebar fixe utilise position:fixed : non affectée) */
-  html, body { max-width: 100%; overflow-x: clip; }
+     (la sidebar fixe utilise position:fixed : non affectée)
+     Pas de overflow-x ici : cela empêcherait .table-responsive de défiler. */
+  html, body { max-width: 100%; }
 
   /* Anti-zoom iOS : taille de police �?� 16px sur les champs */
   .form-control, .form-select,
@@ -4391,12 +4455,15 @@ img, svg, video { max-width: 100%; height: auto; }
     font-size: 16px;
   }
 
-  /* Cibles tactiles confortables */
+  /* Cibles tactiles confortables (>= 44px, recommandation iOS/Android).
+     Les tailles de padding/police sont conservées : on ne grandit que
+     la zone cliquable, via min-height / min-width. */
   .btn { min-height: 44px; }
-  .btn-sm { min-height: 42px; }
+  .btn-sm { min-height: 44px; }
+  .btn-close { min-width: 44px; min-height: 44px; }
   .table .btn, .table .btn-sm {
-    min-height: 42px;
-    min-width: 42px;
+    min-height: 44px;
+    min-width: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;

@@ -240,7 +240,9 @@ require __DIR__ . '/../includes/header.php';
     <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
       <span class="stat-icon bg-soft-green"><i class="bi bi-graph-up-arrow"></i></span>
       <div class="flex-grow-1 stat-main">
-        <div class="stat-value text-truncate" title="<?= e(money($revenueMonth)) ?>"><?= e(money($revenueMonth)) ?></div>
+        <!-- title garde la valeur complète au survol ; le wrap ci-dessous
+             évite la troncature quand la devise est longue -->
+        <div class="stat-value"><span title="<?= e(money($revenueMonth)) ?>"><?= e(money($revenueMonth)) ?></span></div>
         <div class="stat-label"><?= e(t('dash.month_revenue')) ?></div>
       </div>
     </div></div>

@@ -26,15 +26,28 @@ document.addEventListener('DOMContentLoaded', function () {
   var toggler = document.querySelector('.sidebar-toggler');
   var backdrop = document.querySelector('.sidebar-backdrop');
   if (toggler && sidebar) {
-    var closeSidebar = function () { sidebar.classList.remove('open'); if (backdrop) backdrop.classList.remove('show'); };
+    var closeSidebar = function () {
+      sidebar.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('show');
+      toggler.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('sidebar-open');
+    };
+    toggler.setAttribute('aria-controls', '');
+    toggler.setAttribute('aria-expanded', 'false');
     toggler.addEventListener('click', function (e) {
       e.stopPropagation();
-      sidebar.classList.toggle('open');
-      if (backdrop) backdrop.classList.toggle('show', sidebar.classList.contains('open'));
+      var shouldOpen = !sidebar.classList.contains('open');
+      sidebar.classList.toggle('open', shouldOpen);
+      if (backdrop) backdrop.classList.toggle('show', shouldOpen);
+      toggler.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      document.body.classList.toggle('sidebar-open', shouldOpen);
     });
     if (backdrop) backdrop.addEventListener('click', closeSidebar);
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeSidebar(); });
     sidebar.querySelectorAll('.nav-link').forEach(function (a) { a.addEventListener('click', closeSidebar); });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth >= 992) closeSidebar();
+    }, { passive: true });
   }
 
   /* ---------- Sidebar pro : rail icônes + mémoire ---------- */

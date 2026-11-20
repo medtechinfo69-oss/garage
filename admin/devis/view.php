@@ -130,6 +130,7 @@ require __DIR__ . '/../../includes/header.php';
     <?php endif; ?>
   </div>
 
+  <div class="table-responsive">
   <table class="doc-table">
     <thead>
       <tr>
@@ -155,6 +156,7 @@ require __DIR__ . '/../../includes/header.php';
       <?php endforeach; ?>
     </tbody>
   </table>
+  </div>
 
   <div class="doc-totals-box mt-3">
     <div class="tot-row"><span class="text-muted"><?= e(t('common.total_ht')) ?></span><span class="fw-semibold"><?= money((float) $doc['total_ht']) ?></span></div>

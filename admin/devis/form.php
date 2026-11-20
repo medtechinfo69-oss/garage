@@ -152,7 +152,7 @@ require __DIR__ . '/../../includes/header.php';
       </div>
 
       <h6 class="fw-bold mb-2"><i class="bi bi-list-ul me-1"></i><?= e(t('common.description')) ?>s</h6>
-      <div id="docLines" class="doc-lines">
+      <div id="docLines" class="doc-lines table-responsive">
         <table class="table align-middle">
           <thead>
             <tr>
