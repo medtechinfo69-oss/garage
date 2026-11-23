@@ -85,9 +85,13 @@ function app_runtime_env(): string
         return $runtime;
     }
     $isLocalHost = false;
+    if (PHP_SAPI === 'cli' || str_contains(strtolower(str_replace('\\', '/', __DIR__)), '/xampp/')) {
+        $isLocalHost = true;
+    }
     foreach (array($_SERVER['HTTP_HOST'] ?? '', $_SERVER['SERVER_NAME'] ?? '') as $h) {
         $h = strtolower((string) $h);
-        if ($h === 'localhost' || str_starts_with($h, '127.') || $h === '[::1]') {
+        $hostOnly = explode(':', $h)[0];
+        if ($hostOnly === 'localhost' || str_starts_with($hostOnly, '127.') || $hostOnly === '[::1]') {
             $isLocalHost = true;
         }
     }

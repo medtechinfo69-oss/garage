@@ -110,12 +110,14 @@ require __DIR__ . '/../includes/header.php';
           <?php endif; ?>
         </div>
         <?= banner('info', $check[2] . ' ' . t('att.clock_hint'), null, [], null, false, 'app-banner--sm mt-3') ?>
-        <table class="table table-sm mb-0 small">
-          <tr><th class="text-muted"><?= e(t('att.today_total')) ?></th><td class="fw-bold"><?= fmt_duration($todayCalc['worked']) ?><?= $todayCalc['incomplete'] ? ' <span class="badge text-bg-warning">' . e(t('att.incomplete')) . '</span>' : '' ?></td></tr>
-          <tr><th class="text-muted"><?= e(t('att.delay')) ?></th>
-              <td><?= $todayCalc['delay'] > 0 ? '<span class="badge text-bg-warning">' . fmt_duration($todayCalc['delay']) . '</span>' : '<span class="badge text-bg-success">' . e(t('att.no_delay')) . '</span>' ?></td></tr>
-          <tr><th class="text-muted"><?= e(t('att.break_time')) ?></th><td><?= $todayCalc['break_time'] ? fmt_duration($todayCalc['break_time']) : '—' ?></td></tr>
-        </table>
+        <div class="table-responsive table-details">
+          <table class="table table-sm mb-0 small">
+            <tr><th class="text-muted"><?= e(t('att.today_total')) ?></th><td class="fw-bold"><?= fmt_duration($todayCalc['worked']) ?><?= $todayCalc['incomplete'] ? ' <span class="badge text-bg-warning">' . e(t('att.incomplete')) . '</span>' : '' ?></td></tr>
+            <tr><th class="text-muted"><?= e(t('att.delay')) ?></th>
+                <td><?= $todayCalc['delay'] > 0 ? '<span class="badge text-bg-warning">' . fmt_duration($todayCalc['delay']) . '</span>' : '<span class="badge text-bg-success">' . e(t('att.no_delay')) . '</span>' ?></td></tr>
+            <tr><th class="text-muted"><?= e(t('att.break_time')) ?></th><td><?= $todayCalc['break_time'] ? fmt_duration($todayCalc['break_time']) : '—' ?></td></tr>
+          </table>
+        </div>
       </div>
     </div>
   </div>

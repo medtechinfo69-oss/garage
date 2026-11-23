@@ -410,7 +410,12 @@ function chat_get_contacts(PDO $db, int $meId, ?string $meRole = null): array
     };
 
     try { return $load(); }
-    catch (Throwable $e) { return chat_retry($db, $load) ?? []; }
+    catch (Throwable $e) {
+        if ($e instanceof PDOException && is_missing_schema_error($e)) {
+            users_schema_ensure($db);
+        }
+        return chat_retry($db, $load) ?? [];
+    }
 }
 
 /**

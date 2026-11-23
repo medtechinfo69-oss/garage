@@ -20,6 +20,7 @@ session_name('GARAGE_SESSION');
 session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
 session_start();
 $_SESSION['app_lang'] = $_COOKIE['garage_lang'] ?? 'fr';
+csrf_token();
 
 header('Location: ' . app_url('auth/login.php'));
 exit;

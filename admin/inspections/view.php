@@ -72,7 +72,7 @@ require __DIR__ . '/../../includes/header.php';
   <div class="col-lg-5">
     <div class="card mb-3">
       <div class="card-header"><i class="bi bi-car-front me-2"></i><?= e(t('vehicles.view_title')) ?></div>
-      <div class="card-body">
+      <div class="card-body table-responsive table-details">
         <table class="table table-sm mb-0">
           <tr><th class="text-muted"><?= e(t('vehicles.plate')) ?></th><td class="fw-semibold"><?= e($inspection['license_plate']) ?></td></tr>
           <tr><th class="text-muted"><?= e(t('common.brand')) ?> / <?= e(t('common.model')) ?></th><td><?= e(trim($inspection['brand'] . ' ' . $inspection['model'])) ?></td></tr>

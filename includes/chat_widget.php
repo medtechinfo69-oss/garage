@@ -20,8 +20,6 @@ if ($chatDb === null) {
 }
 if ($chatDb instanceof PDO) {
     try {
-        users_schema_ensure($chatDb);
-        chat_tables_ensure($chatDb);
         foreach (chat_get_contacts($chatDb, (int) $chatMe['id'], (string) ($chatMe['role'] ?? '')) as $chatC) {
             $chatId = (int) $chatC['id'];
             $chatContactsJs[$chatId] = [

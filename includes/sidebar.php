@@ -21,10 +21,10 @@ function nav_section(string $label, string $current): string
     return '<div class="nav-section"><span class="nav-section-txt">' . e($label) . '</span><span class="nav-section-dot" aria-hidden="true"></span></div>';
 }
 ?>
-<aside class="app-sidebar">
+<aside class="app-sidebar" id="appSidebar">
   <div class="sidebar-top">
     <span class="sidebar-top-label"><?= e(t('nav.menu')); ?></span>
-    <button id="sidebarReduce" class="sidebar-rail-btn" type="button" aria-label="<?= e(t('common.reduce')); ?>" data-tip-expand="<?= e(t('nav.expand')); ?>" data-tip-reduce="<?= e(t('common.reduce')); ?>">
+    <button id="sidebarReduce" class="sidebar-rail-btn d-none d-lg-inline-flex" type="button" aria-label="<?= e(t('common.reduce')); ?>" data-tip-expand="<?= e(t('nav.expand')); ?>" data-tip-reduce="<?= e(t('common.reduce')); ?>">
       <i class="bi bi-chevron-double-left"></i>
     </button>
   </div>

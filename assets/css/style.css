@@ -31,7 +31,7 @@ html, body { max-width: 100%; }
 /* Pas de overflow-x:hidden ici : cela neutralise le défilement horizontal de
    .table-responsive (colonnes inaccessibles). Seuls les éléments réellement
    sortants de l'écran sont masqués (sidebar hors-canvas, dropdowns). */
-body.app-body { overflow-x: hidden; }
+
 img, video, canvas, svg { max-width: 100%; }
 input, select, textarea, button { max-width: 100%; }
 
@@ -600,6 +600,8 @@ html[data-theme="dark"] .sidebar-nav .nav-link.active {
 
 .table-responsive {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -704,7 +706,6 @@ html[data-theme="dark"] .sidebar-nav .nav-link.active {
 .stat-card { border: 0; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(16,24,40,.06); }
 .stat-card .card-body {
   min-width: 0;
-  overflow: hidden;
 }
 /* Valeurs chiffrées (0, 0,00 CAD…) : jamais rognées — la carte s'élargit
    au besoin via wrap sur le conteneur, pas de troncature du contenu. */
@@ -718,54 +719,54 @@ html[data-theme="dark"] .sidebar-nav .nav-link.active {
 .stat-card .stat-value { font-size: 1.55rem; font-weight: 700; color: #22303f; line-height: 1.1; }
 .stat-card .stat-label { color: #7c8794; font-size: .8rem; line-height: 1.35; overflow-wrap: break-word; }
 
-/* Groupe « présence » (carte mécaniciens) : deux sous-stats alignées */
-.stat-presence {
-  display: flex; align-items: flex-start; gap: 1.25rem;
-  text-align: right; flex-shrink: 0;
+/* ---------- Carte « Mécaniciens » (stat-col-wide) ----------
+   Design sur une seule ligne : [icône] [total + libellé] | Présents | Absents
+   Chaque zone est en nowrap et se réduit au besoin (min-width:0) ; le bloc
+   présence est séparé par un filet vertical. */
+.stat-col-wide .stat-card .card-body { flex-wrap: nowrap; gap: .75rem !important; }
+.stat-col-wide .stat-card > .card-body > .stat-main { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.stat-col-wide .stat-main .stat-label,
+.stat-col-wide .stat-main .stat-sub {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.stat-presence-item {
-  min-width: 0; display: flex; flex-direction: column; justify-content: center;
-}
-.stat-main { min-width: 0; flex: 1 1 auto; }
 
-/* Carte mécaniciens (plus large) : dans la grille desktop elle est voisine
-   de colonnes égales ; sans garde-fous, son libellé principal se replie
-   lettre par lettre et le bloc « présence » sort de la carte. On laisse
-   chaque bloc se réduire (min-width:0) et les sous-stats passer à la ligne
-   si la place manque — le rendu desktop large reste inchangé. */
-.stat-col-wide .stat-card .card-body { flex-wrap: wrap; }
-.stat-col-wide .stat-main { flex: 1 1 9rem; min-width: 0; }
-.stat-col-wide .stat-presence { min-width: 0; flex: 0 1 auto; flex-wrap: wrap; gap: .4rem 1.25rem; }
-.stat-col-wide .stat-presence-item { min-width: 0; }
-.stat-col-wide .stat-presence .stat-label { white-space: normal; }
-.stat-col-wide .stat-label { overflow-wrap: break-word; word-break: normal; }
- 
-@media (max-width: 991.98px) {
-  .row > .stat-col-wide { flex: 0 0 100%; max-width: 100%; width: 100%; }
-  .stat-card .card-body { gap: .85rem !important; }
-  /* La carte mécaniciens doit pouvoir se réduire : sans min-width:0 les
-     libellés gardent leur largeur intrinsèque et débordent de la carte
-     sur desktop (3 cartes par ligne entre 768 et 1199px). */
-  .stat-main { flex: 1 1 0; min-width: 0; }
-  .stat-presence {
-    flex: 0 1 auto;
-    min-width: 0;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .4rem 1rem;
-    text-align: center;
-  }
-  .stat-presence-item {
-    min-width: 0;
-    align-items: center;
-  }
-  .stat-presence .stat-label {
-    white-space: normal;
-    text-align: center;
-  }
+.stat-col-wide .stat-presence {
+  display: flex; align-items: center; flex: 0 0 auto;
+  gap: 0; text-align: left;
+  padding-left: .75rem;
+  border-left: 1px solid var(--line);
+  align-self: stretch;
 }
- 
- 
+.stat-col-wide .stat-presence-item {
+  min-width: 0; display: flex; flex-direction: column; justify-content: center;
+  padding: 0 .7rem;
+}
+.stat-col-wide .stat-presence-item:last-child { padding-right: 0; }
+.stat-col-wide .stat-presence-item + .stat-presence-item { border-left: 1px solid var(--line-soft); }
+.stat-col-wide .stat-presence .stat-value {
+  white-space: nowrap; font-size: 1.3rem; line-height: 1.15;
+}
+.stat-col-wide .stat-presence .stat-label {
+  white-space: nowrap; font-size: .7rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis;
+}
+
+.stat-main { min-width: 0; flex: 1 1 auto; }
+.stat-sub { line-height: 1.25; margin-top: 2px; }
+
+/* ---------- Tablette (768px - 991px) ---------- */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .stat-col-wide .stat-presence .stat-label { font-size: .66rem; }
+  .stat-col-wide .stat-presence-item { padding: 0 .55rem; }
+  .stat-col-wide .stat-presence .stat-value { font-size: 1.2rem; }
+}
+
+/* ---------- Tablette paysage / petit écran : la carte passe à 6 colonnes ---------- */
+@media (min-width: 992px) and (max-width: 1399.98px) {
+  .stat-col-wide .stat-presence .stat-label { font-size: .65rem; }
+  .stat-col-wide .stat-presence-item { padding: 0 .5rem; }
+  .stat-col-wide .stat-presence { padding-left: .5rem; }
+}
+
 @media (max-width: 767.98px) {
   .card { border-radius: 10px; }
   .card-body { padding: 1rem .9rem; }
@@ -774,9 +775,9 @@ html[data-theme="dark"] .sidebar-nav .nav-link.active {
      sinon sur gap) */
   .stat-card .card-body {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     flex-wrap: wrap;
-    gap: .6rem .75rem !important;
+    gap: .85rem !important;
     padding: .95rem .9rem;
   }
   .stat-card .card-body > * { min-width: 0; }
@@ -787,23 +788,29 @@ html[data-theme="dark"] .sidebar-nav .nav-link.active {
   .stat-card .stat-value { font-size: 1.3rem; }
   .stat-card .stat-label { font-size: .75rem; line-height: 1.35; overflow-wrap: break-word; }
 
-  /* Carte mécaniciens : pleine largeur, présence sur sa propre ligne */
+  /* Carte mécaniciens : pleine largeur, ligne principale en haut et
+     présence sur une sous-ligne séparée par un filet */
   .row > .stat-col-wide { flex: 0 0 100%; max-width: 100%; width: 100%; }
-  .stat-presence {
+  .stat-col-wide .stat-card .card-body { flex-wrap: wrap; gap: .7rem !important; }
+  .stat-col-wide .stat-card > .card-body > .stat-main { flex: 1 1 0; min-width: 0; }
+  .stat-col-wide .stat-main .stat-label { white-space: normal; overflow: visible; }
+  .stat-col-wide .stat-presence {
     flex: 1 0 100%;
-    text-align: left;
+    min-width: 0;
+    align-items: flex-start;
     gap: 0;
-    margin-top: .1rem;
     padding-top: .55rem;
+    padding-left: 0;
     border-top: 1px dashed var(--line);
+    border-left: 0;
   }
-  .stat-presence-item { flex: 1 1 0; }
-  .stat-presence-item + .stat-presence-item {
+  .stat-col-wide .stat-presence-item { flex: 1 1 0; padding: 0 .8rem 0 0; }
+  .stat-col-wide .stat-presence-item + .stat-presence-item {
     padding-left: .8rem;
     border-left: 1px solid var(--line-soft);
   }
-  .stat-presence .stat-value { font-size: 1.15rem; }
-  .stat-presence .stat-label { white-space: normal; }
+  .stat-col-wide .stat-presence .stat-value { font-size: 1.15rem; }
+  .stat-col-wide .stat-presence .stat-label { white-space: normal; font-size: .72rem; }
 }
 .stat-icon.bg-soft-orange  { background: #fff4e5; color: #e07b00; }
 .stat-icon.bg-soft-blue    { background: #e7f1ff; color: #1f6fd6; }
@@ -1518,14 +1525,12 @@ textarea.form-control[rows="2"] { min-height: 66px; }
 .modal-backdrop.show { opacity: .45; }
 
 @media (max-width: 767.98px) {
+  /* Bootstrap gère display : une modale fermée ne doit intercepter aucun geste. */
   .modal {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center;
-    padding: 0 .5rem;
+    padding: .5rem;
   }
   .modal-dialog {
-    margin: auto !important;
+    margin: .5rem auto !important;
     max-width: calc(100vw - 1rem);
     width: 100%;
   }
@@ -1611,7 +1616,9 @@ textarea.form-control[rows="2"] { min-height: 66px; }
   align-items: center;
   justify-content: flex-end;
   padding: 6px 2px 0;
+  border: 0;
   border-radius: 10px;
+  background: transparent;
   position: relative;
   cursor: pointer;
   outline: none;
@@ -1730,9 +1737,41 @@ textarea.form-control[rows="2"] { min-height: 66px; }
 .bars-12 .bar-col.is-current:hover .bar-value,
 .bars-12 .bar-col.is-current:focus-visible .bar-value { background: #0f172a; }
 
-/* Petit écran : on garde les 12 mois visibles, juste plus fins */
+/* Lecture du mois sélectionné : remplace l'infobulle flottante sur mobile/tablette */
+.bar-readout { display: none; }
+@media (max-width: 991.98px) {
+  .bar-readout {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem;
+    margin: 0 0 .6rem; padding: .6rem .8rem;
+    background: #0f172a; color: #fff; border-radius: 12px;
+  }
+  .bar-readout__month { font-weight: 700; font-size: .95rem; }
+  .bar-readout__badge {
+    font-size: .68rem; font-weight: 700; padding: .1rem .45rem; border-radius: 999px;
+    background: #1d4ed8; color: #fff;
+  }
+  .bar-readout__count { margin-left: auto; font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .bar-readout__unit { flex-basis: 100%; font-size: .72rem; opacity: .8; text-align: right; }
+  .bars-12 { padding-top: 6px; }
+  .bars-12 .bar-tip { display: none !important; }
+  .bars-12 .bar-col:hover, .bars-12 .bar-col:focus-visible { transform: none; }
+  .bars-12:has(.bar-col:hover) .bar-col:not(:hover),
+  .bars-12:has(.bar-col:focus-visible) .bar-col:not(:focus-visible) { opacity: 1; filter: none; }
+  .bars-12 .bar-col.is-selected { background: #eaf0f7; }
+  .bars-12 .bar-col.is-selected .bar-value { background: #0f172a; color: #fff; }
+  .bars-12 .bar-col:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+  html[data-theme="dark"] .bars-12 .bar-col.is-selected { background: #1c2530; }
+  html[data-theme="dark"] .bar-readout { background: #f8fafc; color: #0f172a; }
+}
+
+/* Deux rangées sur téléphone : cibles tactiles plus larges, même échelle. */
 @media (max-width: 575.98px) {
-  .bars-12 { height: 165px; }
+  .bars-12 {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: 106px;
+    height: auto;
+  }
   .bars-12 .bar { width: 62%; max-width: 20px; border-radius: 4px; }
   .bars-12 .bar-track { border-radius: 6px; }
   .bars-12 .bar-label { font-size: .58rem; font-weight: 700; }
@@ -2508,7 +2547,8 @@ html[data-theme="dark"] .drs-label {
 .table td, .table th { overflow-wrap: normal; word-break: normal; }
 .table-responsive .table td,
 .table-responsive .table th { white-space: nowrap; }
-/* Cellule volontairement multi-lignes : ajouter .text-wrap */
+/* Les fiches à deux colonnes restent compactes ; les listes défilent. */
+.table-details .table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
 .table td.text-wrap, .table th.text-wrap { white-space: normal; }
 .doc-lines { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .doc-lines .table { min-width: 760px; }
@@ -6033,3 +6073,67 @@ html[data-theme="dark"] .footer-meta-item i { color: #ff6b62; }
 }
 /* Legacy .confirm-replacement - kept for backward compat (now hidden) */
 .confirm-replacement { display: none !important; }
+
+/* Keep mobile navigation and document controls inside the visible viewport. */
+@media screen and (max-width: 991.98px) {
+  .app-sidebar {
+    left: 0;
+    bottom: 0;
+    height: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+    transform: translateX(-100%);
+    visibility: hidden;
+    overscroll-behavior: contain;
+    transition: transform .25s ease, visibility .25s;
+  }
+  .app-sidebar.open { transform: translateX(0); visibility: visible; }
+  .app-navbar { z-index: 1045; }
+  .sidebar-backdrop { visibility: hidden; touch-action: none; }
+  .sidebar-backdrop.show { visibility: visible; }
+  body.sidebar-open #chatBtn,
+  body.modal-open #chatBtn { visibility: hidden; }
+  .table-responsive { touch-action: pan-x pan-y pinch-zoom; }
+  .table-responsive:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+  .app-navbar .sidebar-toggler { width: 44px; height: 44px; flex-basis: 44px; }
+
+  .page-title > .d-flex.action-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    overflow: visible !important;
+    padding-bottom: 0;
+  }
+  .page-title > .d-flex.action-row .action-main,
+  .page-title > .d-flex.action-row .action-inline,
+  .page-title > .d-flex.action-row .action-form {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    align-items: stretch !important;
+    gap: .5rem;
+  }
+  .page-title > .d-flex.action-row .action-form { grid-column: 1 / -1; }
+  .page-title > .d-flex.action-row .btn,
+  .page-title > .d-flex.action-row .action-form .status-select {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .page-title > .d-flex.action-row .action-form .status-select { padding-inline-end: 2rem; }
+}
+
+@media screen and (max-width: 575.98px) {
+  .page-title > .d-flex.action-row .action-main,
+  .page-title > .d-flex.action-row .action-form { grid-template-columns: minmax(0, 1fr); }
+}
+
+#confirmPopup .card { max-height: calc(100% - 1.5rem); }
+#confirmPopup .confirm-header,
+#confirmPopup .confirm-actions { flex-shrink: 0; }
+#confirmPopup .confirm-body { min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar, .sidebar-backdrop { transition: none; }
+}

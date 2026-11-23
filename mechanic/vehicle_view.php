@@ -301,12 +301,14 @@ require __DIR__ . '/../includes/header.php';
                 <?= nl2br(e($repair['works_done'])) ?>
               </div>
             <?php endif; ?>
-            <table class="table table-sm repair-detail-table">
-              <tr><th class="text-muted"><?= e(t('repairs.parts_cost')) ?></th>
-                  <td class="text-end fw-semibold"><?= money($partsTotal) ?></td></tr>
-              <tr class="table-light"><th><?= e(t('repairs.total_cost')) ?></th>
-                  <th class="text-end fs-5"><?= money($partsTotal) ?></th></tr>
-            </table>
+            <div class="table-responsive table-details mb-3">
+              <table class="table table-sm repair-detail-table mb-0">
+                <tr><th class="text-muted"><?= e(t('repairs.parts_cost')) ?></th>
+                    <td class="text-end fw-semibold"><?= money($partsTotal) ?></td></tr>
+                <tr class="table-light"><th><?= e(t('repairs.total_cost')) ?></th>
+                    <th class="text-end fs-5"><?= money($partsTotal) ?></th></tr>
+              </table>
+            </div>
             <?php if ($repair['comments']): ?>
               <div class="small text-muted"><?= e(t('repairs.comments')) ?> : <?= nl2br(e($repair['comments'])) ?></div>
             <?php endif; ?>

@@ -49,9 +49,11 @@ function smtp_configured(): bool
         && trim((string) get_setting('smtp_user', '')) !== '';
 }
 
-/** En-tête RFC 2047 (UTF-8 base64) si la valeur contient des non-ASCII. */
+/** En-tête RFC 2047 (UTF-8 base64) si la valeur contient des non-ASCII, protégé contre l'injection CRLF. */
 function smtp_mime_header(string $name, string $value): string
 {
+    $name = str_replace(["\r", "\n", ':'], '', $name);
+    $value = str_replace(["\r", "\n"], '', $value);
     if (preg_match('/^[\x20-\x7E]*$/', $value)) {
         return $name . ': ' . $value;
     }

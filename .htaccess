@@ -58,5 +58,5 @@ DirectoryIndex index.php
     RewriteRule ^(config|storage|tests|va)(/|$) - [F,L]
     RewriteRule ^includes(/|$) - [F,L]
     RewriteRule ^.*(?:\.env|\.env\..+|\.htaccess|\.git|\.svn|database\.sql|.*\.(?:sql|log|bak|old|ini|conf|pem|key|crt))$ - [F,L]
-    RewriteRule ^assets/uploads/.*\.(?:php|phtml|phar)$ - [F,L]
+    RewriteRule ^assets/uploads/.*\.(?:php[0-9]?|phtml|phar|pl|py|cgi|sh|bash|exe|cmd|bat)$ - [F,L]
 </IfModule>

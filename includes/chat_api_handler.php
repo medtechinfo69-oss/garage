@@ -33,8 +33,7 @@ function chat_api_handle(PDO $db, string $action): void
     $me = current_user();
     $meId = (int) $me['id'];
     $meRole = (string) ($me['role'] ?? '');
-    chat_tables_ensure($db);
-    users_schema_ensure($db);
+    // Les requêtes du chat réparent le schéma au besoin, en cas d'échec.
     chat_touch_presence($db, $meId);
     chat_maybe_purge($db);
 
@@ -107,14 +106,14 @@ function chat_api_handle(PDO $db, string $action): void
 
         case 'send':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-                http_response_code(403);
-                echo json_encode(['ok' => false, 'error' => 'Jeton de sécurité invalide.']);
+                http_response_code(405);
+                echo json_encode(['ok' => false, 'error' => 'Méthode non autorisée.']);
                 break;
             }
             $sentToken = (string) ($_POST['csrf_token'] ?? '');
-            if ($sentToken === '' || !hash_equals((string) ($_SESSION['csrf_token'] ?? ''), $sentToken)) {
+            if (!csrf_validate($sentToken !== '' ? $sentToken : null)) {
                 http_response_code(403);
-                echo json_encode(['ok' => false, 'error' => 'Jeton de sécurité invalide.']);
+                echo json_encode(['ok' => false, 'error' => t('error.csrf'), 'csrf_token' => csrf_token()]);
                 break;
             }
             $peerId = (int) ($_POST['peer_id'] ?? 0);

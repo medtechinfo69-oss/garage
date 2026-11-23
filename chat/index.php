@@ -22,11 +22,7 @@ $csrf = csrf_token();
 
 /* ---------- Envoi d'un message (formulaire classique) ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'send') {
-    $sentToken = (string) ($_POST['csrf_token'] ?? '');
-    if ($sentToken === '' || !hash_equals((string) ($_SESSION['csrf_token'] ?? ''), $sentToken)) {
-        http_response_code(403);
-        exit('Jeton de sécurité invalide.');
-    }
+    verify_csrf();
     $peerId = (int) ($_POST['peer_id'] ?? 0);
     $text = trim((string) ($_POST['message'] ?? ''));
     if ($peerId > 0 && $text !== '' && chat_peer_allowed($db, $peerId, $meId, $meRole)) {

@@ -270,8 +270,12 @@ function render_flashes(): void
 
 function csrf_token(): string
 {
-    if (empty($_SESSION['csrf_token'])) {
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        $_SESSION['csrf_token_time'] = time();
     }
     return $_SESSION['csrf_token'];
 }
@@ -281,14 +285,123 @@ function csrf_field(): string
     return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
 }
 
-/** Vérifie le jeton CSRF d'une requête POST (sinon 403). */
+/**
+ * Régénère le jeton CSRF avec conservation de l'ancien jeton pendant une période
+ * de grâce (30 minutes) pour éviter les rejets sur formulaires multi-onglets.
+ */
+function csrf_rotate(bool $keepOld = true): string
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    if ($keepOld && !empty($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token_prev'] = $_SESSION['csrf_token'];
+        $_SESSION['csrf_token_prev_time'] = time();
+    }
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    $_SESSION['csrf_token_time'] = time();
+    return $_SESSION['csrf_token'];
+}
+
+/**
+ * Valide un jeton CSRF depuis POST, headers HTTP (X-CSRF-TOKEN, X-XSRF-TOKEN)
+ * ou corps JSON brut, en comparant avec le jeton actuel et le jeton précédent (grâce de 30 min).
+ */
+function csrf_validate(?string $token = null): bool
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+
+    if ($token === null) {
+        $token = $_POST['csrf_token'] ?? null;
+        if ((!is_string($token) || $token === '') && !empty($_SERVER['HTTP_X_CSRF_TOKEN'])) {
+            $token = $_SERVER['HTTP_X_CSRF_TOKEN'];
+        }
+        if ((!is_string($token) || $token === '') && !empty($_SERVER['HTTP_X_XSRF_TOKEN'])) {
+            $token = $_SERVER['HTTP_X_XSRF_TOKEN'];
+        }
+        if (!is_string($token) || $token === '') {
+            $raw = @file_get_contents('php://input');
+            if ($raw && ($json = @json_decode($raw, true)) && is_array($json) && !empty($json['csrf_token'])) {
+                $token = (string) $json['csrf_token'];
+            }
+        }
+    }
+
+    if (!is_string($token) || $token === '') {
+        return false;
+    }
+
+    $current = (string) ($_SESSION['csrf_token'] ?? '');
+    if ($current !== '' && hash_equals($current, $token)) {
+        return true;
+    }
+
+    // Période de grâce de 30 minutes sur l'ancien jeton
+    $prev = (string) ($_SESSION['csrf_token_prev'] ?? '');
+    $prevTime = (int) ($_SESSION['csrf_token_prev_time'] ?? 0);
+    if ($prev !== '' && (time() - $prevTime) < 1800 && hash_equals($prev, $token)) {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * Vérifie le jeton CSRF d'une requête POST.
+ * Si le jeton est invalide ou expiré :
+ * - Régénère un nouveau jeton valide.
+ * - Répond en JSON 403 pour les requêtes AJAX/fetch.
+ * - Redirige proprement vers la page précédente avec alerte flash pour recharger
+ *   le formulaire sans bloquer l'utilisateur sur un écran blanc.
+ */
 function verify_csrf(): void
 {
-    $token = $_POST['csrf_token'] ?? '';
-    if (!is_string($token) || $token === '' || !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
-        http_response_code(403);
-        exit(t('error.csrf'));
+    if (csrf_validate()) {
+        return;
     }
+
+    // Régénère immédiatement un nouveau jeton valide pour débloquer la session
+    csrf_rotate(false);
+
+    $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+        || (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'fetch')
+        || (str_contains(strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? '')), 'application/json'));
+
+    if ($isAjax) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'ok' => false,
+            'error' => t('error.csrf'),
+            'csrf_token' => csrf_token(),
+        ]);
+        exit;
+    }
+
+    $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $parsed = parse_url($referer);
+    $sameHost = empty($parsed['host']) || (strtolower($parsed['host']) === $host);
+
+    if ($referer !== '' && $sameHost) {
+        flash('danger', t('error.csrf'));
+        header('Location: ' . $referer, true, 303);
+        exit;
+    }
+
+    http_response_code(403);
+    $errTitle = e(t('error.csrf'));
+    $homeUrl = e(app_url());
+    echo '<!doctype html><meta charset="utf-8"><title>' . $errTitle . '</title>'
+        . '<div style="font-family:sans-serif;max-width:540px;margin:80px auto;padding:24px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;box-shadow:0 4px 6px -1px rgba(0,0,0,.1)">'
+        . '<h2 style="color:#e11d48;margin-top:0">' . $errTitle . '</h2>'
+        . '<p style="color:#475569">' . $errTitle . '</p>'
+        . '<p><button onclick="window.history.back()" style="background:#e11d48;color:#fff;border:0;padding:10px 18px;border-radius:6px;cursor:pointer;font-weight:600">Retour</button> '
+        . '<a href="' . $homeUrl . '" style="margin-left:12px;color:#2563eb;text-decoration:none">Accueil</a></p>'
+        . '</div>';
+    exit;
 }
 
 function client_ip(): string
@@ -1809,11 +1922,17 @@ function detect_anomalies(string $from, string $to): array
         }
     }
 
-    // pointage oublié : jour ouvré (lun-sam) passé, aucun pointage
+    // pointage oublié : jour ouvré (lun-sam) passé, aucun pointage.
+    // Seuls les mécaniciens réellement inactifs sont signalés : ceux au repos
+    // (aucun véhicule en réparation affecté) ne doivent pas être comptés.
     $today = date('Y-m-d');
     $cursor = strtotime($from);
     $end = strtotime($to);
     $minDate = date('Y-m-d', strtotime('-14 days'));
+    $busyMechIds = [];
+    foreach (fetch_all("SELECT DISTINCT mechanic_id FROM vehicles WHERE mechanic_id IS NOT NULL AND status IN ('en_reparation','repare')") as $bv) {
+        $busyMechIds[(int) $bv['mechanic_id']] = true;
+    }
     while ($cursor <= $end) {
         $day = date('Y-m-d', $cursor);
         $dow = (int) date('N', $cursor);
@@ -1822,6 +1941,9 @@ function detect_anomalies(string $from, string $to): array
             continue;
         }
         foreach ($users as $u) {
+            if (isset($busyMechIds[(int) ($u['mechanic_id'] ?? 0)])) {
+                continue; // mécanicien actif : son absence de pointage n'est pas « oubliée »
+            }
             $n = fetch_one("SELECT COUNT(*) c FROM attendance WHERE user_id = ? AND day_date = ?", [$u['id'], $day]);
             if ((int) $n['c'] === 0) {
                 $anoms[] = ['user_id' => (int) $u['id'], 'mech' => $names[$u['mechanic_id']] ?? $u['full_name'], 'date' => $day, 'type' => 'forgot', 'detail' => ''];

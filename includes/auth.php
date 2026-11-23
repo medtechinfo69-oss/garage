@@ -26,10 +26,23 @@ ensure_notifications_history_table();
 
 function current_session_fingerprint(): string
 {
-    $ip = substr(client_ip(), 0, 45);
+    $ip = client_ip();
+    // Normalisation loopback : ::1 et 127.0.0.1 sont équivalents (évite déconnexion localhost)
+    if ($ip === '::1' || str_starts_with($ip, '127.') || $ip === 'localhost') {
+        $ipGroup = '127.0.0.1';
+    } elseif (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        // Regroupement au sous-réseau /24 pour tolérer les légères variations d'IP réseau/proxy
+        $parts = explode('.', $ip);
+        $ipGroup = ($parts[0] ?? '') . '.' . ($parts[1] ?? '') . '.' . ($parts[2] ?? '0');
+    } elseif (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+        // Préfixe /64 pour tolérer la rotation d'adresses temporaires IPv6 RFC 4941
+        $parts = explode(':', $ip);
+        $ipGroup = implode(':', array_slice($parts, 0, 4));
+    } else {
+        $ipGroup = substr($ip, 0, 45);
+    }
     $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
-    $salt = APP_SECRET_KEY;
-    return hash_hmac('sha256', $ip . '|' . $ua, $salt);
+    return hash_hmac('sha256', $ipGroup . '|' . $ua, APP_SECRET_KEY);
 }
 
 /* ---------- Sécurité du contexte HTTP ---------- */
@@ -108,6 +121,10 @@ if (session_status() === PHP_SESSION_NONE) {
     }
     $_SESSION['last_activity'] = time();
     $_SESSION['security_fingerprint'] = current_session_fingerprint();
+    if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        $_SESSION['csrf_token_time'] = time();
+    }
 }
 
 if (is_logged_in() && is_mechanic() && !ip_approved_for_user(current_user_id(), client_ip())) {
@@ -171,6 +188,7 @@ header_remove('X-Powered-By');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
+header('X-XSS-Protection: 1; mode=block');
 header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: same-origin');

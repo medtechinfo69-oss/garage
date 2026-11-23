@@ -105,7 +105,7 @@ require __DIR__ . '/../../includes/header.php';
   <div class="col-lg-5">
     <div class="card mb-3">
       <div class="card-header"><i class="bi bi-car-front me-2"></i><?= e(t('vehicles.view_title')) ?></div>
-      <div class="card-body p-0 pt-3">
+      <div class="card-body p-0 pt-3 table-responsive table-details">
         <table class="table table-sm mb-0">
           <tr><th class="text-muted ps-3" style="width:45%"><?= e(t('vehicles.client')) ?></th>
               <td class="pe-3"><a class="text-decoration-none" href="../clients/view.php?id=<?= (int) $vehicle['client_id'] ?>"><?= e(civility_label('Monsieur')) . ' ' . e(trim($vehicle['first_name'] . ' ' . $vehicle['last_name'])) ?></a></td></tr>

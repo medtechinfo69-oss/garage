@@ -26,24 +26,6 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) { http_r
   </div>
 </div>
 
-<!-- Template popup danger (suppression) -->
-<div class="confirm-popup-danger template" id="confirmPopupDangerTemplate" style="display:none;" aria-hidden="true">
-  <div class="card">
-    <div class="confirm-header">
-      <div class="icon"><i class="bi bi-trash3-fill" aria-hidden="true"></i></div>
-      <h2 id="confirmPopupTitle"></h2>
-    </div>
-    <div class="confirm-body">
-      <p id="confirmPopupMessage"></p>
-      <div class="confirm-note"><?= e(t('common.popup_note_danger')) ?></div>
-    </div>
-    <div class="confirm-actions">
-      <button type="button" class="btn btn-cancel" data-confirm-cancel><?= e(t('common.cancel')) ?></button>
-      <button type="button" class="btn btn-confirm" data-confirm-ok><?= e(t('common.accept')) ?></button>
-    </div>
-  </div>
-</div>
-
 <?php require __DIR__ . '/chat_widget.php'; ?>
 <!-- Bootstrap + app.js sont chargées plus haut dans <head> (defer) -->
 </body>

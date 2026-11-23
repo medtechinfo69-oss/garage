@@ -355,7 +355,9 @@ function ensure_notifications_history_table(): void
             }
         }
 
-        if (stripos($sqlText, 'user_id') !== false && stripos($sqlText, 'not null') !== false) {
+        // Ne modifier que cette colonne, pas à cause des autres champs NOT NULL.
+        if (preg_match('/^\s*`user_id`\s+[^\r\n]*\bNOT NULL\b/im', $sqlText)
+            && stripos($sqlText, 'on delete cascade') === false) {
             try { db()->exec("ALTER TABLE notifications MODIFY user_id INT UNSIGNED NULL"); } catch (Throwable $e) {}
         }
     } catch (Throwable $e) {

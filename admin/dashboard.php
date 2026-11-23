@@ -23,33 +23,32 @@ $currentlyWorking = 0;
 $onBreak = 0;
 $presenceRows = [];
 
-// Pointages d'aujourd'hui : détection des présences du jour et des journées complètes (1 seule requête)
-$todayInsByUser = [];
-$attendanceComplete = 0;
+// Pointages d'aujourd'hui : une seule requête pour tous les mécaniciens.
+$todayPunchRows = [];
+$todayPunchesByUser = [];
+$completeIds = [];
 try {
-    $completeIds = [];
-    $attRows = fetch_all(
-        "SELECT user_id, SUM(clock_type = 'IN') AS ins, SUM(clock_type = 'OUT') AS outs
-         FROM attendance WHERE day_date = CURDATE() GROUP BY user_id"
+    $todayPunchRows = fetch_all(
+        "SELECT * FROM attendance WHERE day_date = CURDATE() ORDER BY id"
     );
-    foreach ($attRows as $r) {
-        $uid = (int) $r['user_id'];
-        if ((int) $r['ins'] > 0) {
-            $todayInsByUser[$uid] = true;
-        }
-        if ((int) $r['ins'] > 0 && (int) $r['outs'] > 0) {
-            $completeIds[$uid] = true;
-        }
-    }
-    $attendanceComplete = count($completeIds);
 } catch (Throwable $e) {}
+foreach ($todayPunchRows as $r) {
+    $uid = (int) $r['user_id'];
+    $todayPunchesByUser[$uid][] = $r;
+}
 
 foreach ($mechUsers as $mu) {
     $uid = (int) $mu['id'];
+    $punches = $todayPunchesByUser[$uid] ?? [];
+    if (!$punches) {
+        continue;
+    }
+    $presentToday++;
     $p = presence_status($uid);
     $presenceRows[] = $p;
-    if (!empty($todayInsByUser[$uid])) {
-        $presentToday++;
+    // journée complète : entrée + au moins une sortie (ou journée clôturée)
+    if ($p['status'] === 'completed') {
+        $completeIds[$uid] = true;
     }
     if ($p['status'] === 'present') {
         $currentlyWorking++;
@@ -57,7 +56,11 @@ foreach ($mechUsers as $mu) {
         $onBreak++;
     }
 }
-$absentToday = max(0, $counts['mech'] - $presentToday);
+$attendanceComplete = count($completeIds);
+// « Mécaniciens » compte les profils mécaniciens actifs ; la présence ne peut pas
+// dépasser ce total et un profil sans compte pointable reste compté absent.
+$mechTotal = max($counts['mech'], count($mechUsers), $presentToday);
+$absentToday = max(0, $mechTotal - $presentToday);
 
 // Année courante (utilisée plus bas pour le CA et le graphique)
 $year = (int) date('Y');
@@ -79,8 +82,12 @@ $revenueMonth = (float) (fetch_one(
 )['s'] ?? 0);
 
 // Pointages incomplets aujourd'hui : réutilise le détecteur d'anomalies du module Pointage
-$anomsToday = detect_anomalies(date('Y-m-d'), date('Y-m-d'));
-$attendanceIssues = count($anomsToday);
+$attendanceIssues = 0;
+try {
+    $attendanceIssues = count(detect_anomalies(date('Y-m-d'), date('Y-m-d')));
+} catch (Throwable $e) {
+    $attendanceIssues = 0;
+}
 
 
 // réparations par mois (année en cours : les 12 mois, Jan. → Déc.)
@@ -139,12 +146,13 @@ foreach ($months as $mk => $mv) {
     $h = (int) round($mv['count'] / $maxMonth * 100);
     $h = max($mv['count'] > 0 ? 8 : 0, $h); // toujours un minimum visible quand > 0
     $isCur = ($mk === $curMk);
-    $tipTitle = $mv['label'] . ' ' . $year . ' : ' . $mv['count'];
-    $bars .= '<div class="bar-col' . ($isCur ? ' is-current' : '') . '" tabindex="0" role="img" aria-label="' . e($tipTitle) . '" title="' . e($tipTitle) . '" data-count="' . (int) $mv['count'] . '">'
-        . '<div class="bar-tip" aria-hidden="true"><strong>' . (int) $mv['count'] . '</strong><small>' . e($mv['label'] . ' ' . $year) . ($isCur ? ' · ' . e(t('dash.this_month')) : '') . '</small></div>'
-        . '<div class="bar-value' . ((int) $mv['count'] === 0 ? ' is-zero' : '') . '">' . $mv['count'] . '</div>'
-        . '<div class="bar-track"><div class="bar" style="height:' . $h . '%"></div></div>'
-        . '<div class="bar-label">' . e($mv['label']) . '</div></div>';
+    $monthLabel = month_name((int) substr($mk, -2)) . ' ' . $year;
+    $tipTitle = $monthLabel . ' : ' . $mv['count'] . ($isCur ? ' · ' . t('dash.this_month') : '');
+    $bars .= '<button type="button" class="bar-col' . ($isCur ? ' is-current is-selected' : '') . '" aria-pressed="' . ($isCur ? 'true' : 'false') . '" aria-label="' . e($tipTitle) . '" data-count="' . (int) $mv['count'] . '" data-month="' . e($monthLabel) . '" data-current="' . ($isCur ? '1' : '0') . '">'
+        . '<span class="bar-tip" aria-hidden="true"><strong>' . (int) $mv['count'] . '</strong><small>' . e($mv['label'] . ' ' . $year) . ($isCur ? ' · ' . e(t('dash.this_month')) : '') . '</small></span>'
+        . '<span class="bar-value' . ((int) $mv['count'] === 0 ? ' is-zero' : '') . '">' . $mv['count'] . '</span>'
+        . '<span class="bar-track"><span class="bar" style="height:' . $h . '%"></span></span>'
+        . '<span class="bar-label">' . e($mv['label']) . '</span></button>';
 }
 
 $pageTitle = t('dash.title');
@@ -160,56 +168,56 @@ require __DIR__ . '/../includes/header.php';
 
 <!-- Cartes statistiques -->
 <div class="row g-3 mb-4">
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
       <span class="stat-icon bg-soft-purple"><i class="bi bi-people"></i></span>
-      <div><div class="stat-value"><?= $counts['clients'] ?></div><div class="stat-label"><?= e(t('dash.clients')) ?></div></div>
+      <div class="stat-main"><div class="stat-value"><?= $counts['clients'] ?></div><div class="stat-label"><?= e(t('dash.clients')) ?></div></div>
     </div></div>
   </div>
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
       <span class="stat-icon bg-soft-gray"><i class="bi bi-car-front"></i></span>
-      <div><div class="stat-value"><?= $counts['vehicles'] ?></div><div class="stat-label"><?= e(t('dash.vehicles')) ?></div></div>
+      <div class="stat-main"><div class="stat-value"><?= $counts['vehicles'] ?></div><div class="stat-label"><?= e(t('dash.vehicles')) ?></div></div>
     </div></div>
   </div>
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
       <span class="stat-icon bg-soft-orange"><i class="bi bi-hourglass-split"></i></span>
-      <div><div class="stat-value"><?= $statusCounts['en_cours'] ?></div><div class="stat-label"><?= e(t('dash.pending')) ?></div></div>
+      <div class="stat-main"><div class="stat-value"><?= $statusCounts['en_cours'] ?></div><div class="stat-label"><?= e(t('dash.pending')) ?></div></div>
     </div></div>
   </div>
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
       <span class="stat-icon bg-soft-blue"><i class="bi bi-gear"></i></span>
-      <div><div class="stat-value"><?= $statusCounts['en_reparation'] ?></div><div class="stat-label"><?= e(t('dash.in_repair')) ?></div></div>
+      <div class="stat-main"><div class="stat-value"><?= $statusCounts['en_reparation'] ?></div><div class="stat-label"><?= e(t('dash.in_repair')) ?></div></div>
     </div></div>
   </div>
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
       <span class="stat-icon bg-soft-green"><i class="bi bi-wrench"></i></span>
-      <div><div class="stat-value"><?= $statusCounts['repare'] ?></div><div class="stat-label"><?= e(t('dash.repaired')) ?></div></div>
+      <div class="stat-main"><div class="stat-value"><?= $statusCounts['repare'] ?></div><div class="stat-label"><?= e(t('dash.repaired')) ?></div></div>
     </div></div>
   </div>
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-4 col-lg-2">
     <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
       <span class="stat-icon bg-soft-teal"><i class="bi bi-box-seam"></i></span>
-      <div><div class="stat-value"><?= $statusCounts['livre'] ?></div><div class="stat-label"><?= e(t('dash.delivered')) ?></div></div>
+      <div class="stat-main"><div class="stat-value"><?= $statusCounts['livre'] ?></div><div class="stat-label"><?= e(t('dash.delivered')) ?></div></div>
     </div></div>
   </div>
-  <div class="col-6 col-md-4 col-xl-4 stat-col-wide">
+  <div class="col-12 col-md-12 col-lg-4 stat-col-wide">
     <a class="card stat-card h-100 text-decoration-none" href="<?= e(app_url('admin/attendance/index.php')) ?>" title="<?= e(t('att.title')) ?>">
       <div class="card-body d-flex align-items-center gap-3">
         <span class="stat-icon bg-soft-blue"><i class="bi bi-person-gear"></i></span>
-        <div class="flex-grow-1 stat-main">
-          <div class="stat-value"><?= $counts['mech'] ?></div>
+        <div class="stat-main">
+          <div class="stat-value"><?= $mechTotal ?></div>
           <div class="stat-label"><?= e(t('dash.mechanics')) ?></div>
           <?php if ($currentlyWorking > 0 || $onBreak > 0): ?>
-            <div class="small text-primary fw-semibold">
+            <div class="stat-sub small text-primary fw-semibold">
               <?= $currentlyWorking ?> <?= e(t('att.present')) ?><?= $onBreak > 0 ? ' · ' . $onBreak . ' ' . e(t('att.on_break')) : '' ?>
             </div>
           <?php endif; ?>
         </div>
-        <div class="stat-presence">
+        <div class="stat-presence" aria-label="<?= e(t('dash.present_today') . ' / ' . t('dash.absent_today')) ?>">
           <div class="stat-presence-item">
             <div class="stat-value text-success"><?= $presentToday ?></div>
             <div class="stat-label"><?= e(t('dash.present_today')) ?></div>
@@ -222,7 +230,7 @@ require __DIR__ . '/../includes/header.php';
       </div>
     </a>
   </div>
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-6 col-lg-2">
     <a class="card stat-card h-100 text-decoration-none" href="<?= e(app_url('admin/factures/index.php')) ?>">
       <div class="card-body d-flex align-items-center gap-3">
         <span class="stat-icon bg-soft-red"><i class="bi bi-cash-coin"></i></span>
@@ -230,24 +238,22 @@ require __DIR__ . '/../includes/header.php';
           <div class="stat-value"><?= $unpaidCount ?></div>
           <div class="stat-label"><?= e(t('dash.unpaid_invoices')) ?></div>
           <?php if ($unpaidCount > 0): ?>
-            <div class="small text-danger fw-semibold"><?= e(sprintf(t('dash.unpaid_amount'), money($unpaidDue))) ?></div>
+            <div class="stat-sub small text-danger fw-semibold" title="<?= e(sprintf(t('dash.unpaid_amount'), money($unpaidDue))) ?>"><?= e(sprintf(t('dash.unpaid_amount'), money($unpaidDue))) ?></div>
           <?php endif; ?>
         </div>
       </div>
     </a>
   </div>
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-6 col-lg-2">
     <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
       <span class="stat-icon bg-soft-green"><i class="bi bi-graph-up-arrow"></i></span>
       <div class="flex-grow-1 stat-main">
-        <!-- title garde la valeur complète au survol ; le wrap ci-dessous
-             évite la troncature quand la devise est longue -->
-        <div class="stat-value"><span title="<?= e(money($revenueMonth)) ?>"><?= e(money($revenueMonth)) ?></span></div>
+        <div class="stat-value stat-value-money"><span title="<?= e(money($revenueMonth)) ?>"><?= e(money($revenueMonth)) ?></span></div>
         <div class="stat-label"><?= e(t('dash.month_revenue')) ?></div>
       </div>
     </div></div>
   </div>
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-6 col-lg-2">
     <a class="card stat-card h-100 text-decoration-none" href="<?= e(app_url('admin/attendance/anomalies.php')) ?>">
       <div class="card-body d-flex align-items-center gap-3">
         <span class="stat-icon bg-soft-orange"><i class="bi bi-alarm"></i></span>
@@ -255,20 +261,20 @@ require __DIR__ . '/../includes/header.php';
           <div class="stat-value"><?= $attendanceIssues ?></div>
           <div class="stat-label"><?= e(t('dash.attendance_issues')) ?></div>
           <?php if ($attendanceIssues > 0): ?>
-            <div class="small text-warning fw-semibold"><?= e(t('dash.attendance_issues_hint')) ?></div>
+            <div class="stat-sub small text-warning fw-semibold"><?= e(t('dash.attendance_issues_hint')) ?></div>
           <?php endif; ?>
         </div>
       </div>
     </a>
   </div>
-  <div class="col-6 col-md-4 col-xl-2">
+  <div class="col-6 col-md-6 col-lg-2">
     <div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
       <span class="stat-icon bg-soft-teal"><i class="bi bi-clipboard-check"></i></span>
       <div class="flex-grow-1 stat-main">
         <div class="stat-value"><?= $attendanceComplete ?></div>
         <div class="stat-label"><?= e(t('dash.attendance_complete')) ?></div>
         <?php if ($attendanceComplete > 0): ?>
-          <div class="small text-success fw-semibold"><?= e(t('dash.attendance_complete_hint')) ?></div>
+          <div class="stat-sub small text-success fw-semibold"><?= e(t('dash.attendance_complete_hint')) ?></div>
         <?php endif; ?>
       </div>
     </div></div>
@@ -324,7 +330,7 @@ $avgMonth = $totalYear > 0 ? round($totalYear / max(1, (int) date('n')), 1) : 0;
 
 <div class="row g-3 mb-4">
   <!-- Véhicules par état — stacked bar redesign -->
-  <div class="col-xl-5 col-lg-6">
+  <div class="col-12 col-lg-5 col-xl-5">
     <div class="card h-100 dash-status-card">
       <div class="card-header d-flex align-items-center justify-content-between gap-2">
         <span class="vsp-header-title"><i class="bi bi-layers me-2 text-danger"></i><?= e(t('dash.vehicles_by_status')) ?></span>
@@ -346,7 +352,7 @@ $avgMonth = $totalYear > 0 ? round($totalYear / max(1, (int) date('n')), 1) : 0;
   </div>
 
   <!-- Réparations par mois — immersive analytics card -->
-  <div class="col-xl-7 col-lg-6">
+  <div class="col-12 col-lg-7 col-xl-7">
     <div class="card h-100 dash-repairs-card">
       <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
         <span><i class="bi bi-bar-chart-line me-2"></i><?= e(t('dash.repairs_by_month')) ?> — <?= $year ?></span>
@@ -391,6 +397,12 @@ $avgMonth = $totalYear > 0 ? round($totalYear / max(1, (int) date('n')), 1) : 0;
         </div>
       </div>
       <div class="card-body pt-2">
+        <div class="bar-readout" id="barReadout" role="status" aria-atomic="true">
+          <span class="bar-readout__month"><?= e(month_name($curMonthIdx + 1) . ' ' . $year) ?></span>
+          <span class="bar-readout__badge"><?= e(t('dash.this_month')) ?></span>
+          <strong class="bar-readout__count"><?= (int) $curVal ?></strong>
+          <span class="bar-readout__unit"><?= e(t('dash.repairs_by_month')) ?></span>
+        </div>
         <div class="bars-12 d-flex align-items-stretch gap-1 gap-sm-2">
           <?= $bars ?>
         </div>
@@ -401,5 +413,29 @@ $avgMonth = $totalYear > 0 ? round($totalYear / max(1, (int) date('n')), 1) : 0;
     </div>
   </div>
 </div>
+
+<script>
+(function () {
+  var readout = document.getElementById('barReadout');
+  var cols = document.querySelectorAll('.bars-12 .bar-col');
+  if (!readout || !cols.length) return;
+  var monthEl = readout.querySelector('.bar-readout__month');
+  var countEl = readout.querySelector('.bar-readout__count');
+  var badgeEl = readout.querySelector('.bar-readout__badge');
+  function select(col) {
+    cols.forEach(function (c) {
+      var on = c === col;
+      c.classList.toggle('is-selected', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    monthEl.textContent = col.dataset.month;
+    countEl.textContent = col.dataset.count;
+    badgeEl.hidden = col.dataset.current !== '1';
+  }
+  cols.forEach(function (col) {
+    col.addEventListener('click', function () { select(col); });
+  });
+})();
+</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

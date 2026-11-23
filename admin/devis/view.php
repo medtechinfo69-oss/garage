@@ -59,35 +59,39 @@ require __DIR__ . '/../../includes/header.php';
       <?= $doc['license_plate'] ? ' · ' . e($doc['license_plate']) : '' ?>
     </div>
   </div>
-  <div class="d-flex gap-2 flex-wrap">
-    <button onclick="window.print()" class="btn btn-secondary"><i class="bi bi-printer me-1"></i><?= e(t('common.print')) ?></button>
-    <a href="pdf.php?id=<?= (int) $doc['id'] ?>" class="btn btn-dark" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i><?= e(t('common.download_pdf')) ?></a>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#emailModal"><i class="bi bi-envelope me-1"></i><?= e(t('common.send_email')) ?></button>
-    <?php if (in_array($doc['status'], ['accepte', 'envoye', 'brouillon'], true)): ?>
-      <a href="../factures/form.php?devis_id=<?= (int) $doc['id'] ?>" class="btn btn-success"><i class="bi bi-receipt me-1"></i><?= e(t('devis.create_invoice')) ?></a>
-    <?php endif; ?>
-    <form method="post" class="d-flex gap-2">
-      <?= csrf_field() ?>
-      <input type="hidden" name="action" value="status">
-      <select name="status" class="form-select form-select-sm" style="width:auto;">
-        <?php foreach (['brouillon', 'envoye', 'accepte', 'refuse'] as $st): ?>
-          <option value="<?= $st ?>" <?= $doc['status'] === $st ? 'selected' : '' ?>><?= e(t('devis.' . $st)) ?></option>
-        <?php endforeach; ?>
-      </select>
-      <button class="btn btn-sm btn-outline-primary"><?= e(t('devis.change_status')) ?></button>
-    </form>
-    <form method="post" class="d-inline">
-      <?= csrf_field() ?>
-      <input type="hidden" name="action" value="delete">
-      <button type="button" class="btn btn-outline-danger btn-delete-devis"
-              data-title="<?= e(t('common.delete_confirm_title')) ?>"
-              data-message="<?= e(t('devis.delete_msg')) ?>"
-              data-number="<?= e($doc['quote_number']) ?>"
-              title="<?= e(t('common.delete')) ?>">
-        <i class="bi bi-trash me-1"></i><?= e(t('common.delete')) ?>
-      </button>
-    </form>
-    <a href="index.php" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i><?= e(t('common.back')) ?></a>
+  <div class="d-flex gap-2 flex-wrap action-row">
+    <div class="action-main">
+      <button type="button" onclick="window.print()" class="btn btn-secondary"><i class="bi bi-printer me-1"></i><span class="btn-label"><?= e(t('common.print')) ?></span></button>
+      <a href="pdf.php?id=<?= (int) $doc['id'] ?>" class="btn btn-dark" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i><span class="btn-label"><?= e(t('common.download_pdf')) ?></span></a>
+      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#emailModal"><i class="bi bi-envelope me-1"></i><span class="btn-label"><?= e(t('common.send_email')) ?></span></button>
+      <?php if (in_array($doc['status'], ['accepte', 'envoye', 'brouillon'], true)): ?>
+        <a href="../factures/form.php?devis_id=<?= (int) $doc['id'] ?>" class="btn btn-success"><i class="bi bi-receipt me-1"></i><span class="btn-label"><?= e(t('devis.create_invoice')) ?></span></a>
+      <?php endif; ?>
+    </div>
+    <div class="d-flex align-items-center gap-2 action-inline">
+      <form method="post" class="d-flex align-items-center gap-2 action-form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="status">
+        <select name="status" class="form-select status-select" aria-label="<?= e(t('devis.change_status')) ?>">
+          <?php foreach (['brouillon', 'envoye', 'accepte', 'refuse'] as $st): ?>
+            <option value="<?= $st ?>" <?= $doc['status'] === $st ? 'selected' : '' ?>><?= e(t('devis.' . $st)) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-repeat me-1"></i><span class="btn-label"><?= e(t('devis.change_status')) ?></span></button>
+      </form>
+      <form method="post" class="d-inline">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="delete">
+        <button type="button" class="btn btn-outline-danger btn-delete-devis"
+                data-title="<?= e(t('common.delete_confirm_title')) ?>"
+                data-message="<?= e(t('devis.delete_msg')) ?>"
+                data-number="<?= e($doc['quote_number']) ?>"
+                title="<?= e(t('common.delete')) ?>">
+          <i class="bi bi-trash me-1"></i><span class="btn-label"><?= e(t('common.delete')) ?></span>
+        </button>
+      </form>
+      <a href="index.php" class="btn btn-outline-secondary action-back"><i class="bi bi-arrow-left me-1"></i><span class="btn-label"><?= e(t('common.back')) ?></span></a>
+    </div>
   </div>
 </div>
 

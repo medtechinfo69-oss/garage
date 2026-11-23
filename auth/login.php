@@ -29,10 +29,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $error = t('error.required');
         } else {
             $user = fetch_one(
-                "SELECT * FROM users WHERE username = ? OR email = ? LIMIT 1",
+                "SELECT * FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?) LIMIT 1",
                 [$ident, $ident]
             );
-            if ($user && password_verify($pass, $user['password'])) {
+            $passwordOk = $user && password_verify($pass, (string) $user['password']);
+            if ($user && $passwordOk) {
                 if ((int) $user['is_active'] !== 1) {
                     record_login_attempt($ip, false);
                     $error = t('login.disabled');
@@ -65,6 +66,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $_SESSION['user_id'] = (int) $user['id'];
                     $_SESSION['last_activity'] = time();
                     $_SESSION['security_fingerprint'] = current_session_fingerprint();
+                    csrf_rotate(false);
                     execute("UPDATE users SET last_login_at = NOW() WHERE id = ?", [$user['id']]);
                     record_login_attempt($ip, true);
                     log_activity('login', 'auth', (int) $user['id'], t('log.login_ok'));

@@ -40,7 +40,7 @@ $cspNonce = (string) ($cspNonce ?? '');
 
 <nav class="navbar navbar-dark app-navbar sticky-top">
   <div class="container-fluid px-3">
-    <button class="btn sidebar-toggler me-2 d-lg-none" type="button" aria-label="Menu"><i class="bi bi-list"></i></button>
+    <button class="btn sidebar-toggler me-2 d-lg-none" type="button" aria-label="<?= e(t('nav.menu')) ?>" aria-controls="appSidebar" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i></button>
     <a class="navbar-brand brand-block" href="<?= e(app_url(home_url())) ?>">
       <span class="brand-logo-wrap">
         <img src="<?= e(asset_url('assets/images/logo.png')) ?>" alt="PROS AUTO" class="brand-logo">
@@ -65,7 +65,7 @@ $cspNonce = (string) ($cspNonce ?? '');
       </div>
 
       <!-- Mode sombre / clair : icône seule -->
-      <button id="themeToggle" class="icon-btn" type="button" aria-label="<?= e(t('nav.theme')); ?>" title="<?= e(t('nav.theme')); ?>">
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="<?= e(t('nav.theme')); ?>" title="<?= e(t('nav.theme')); ?>" aria-pressed="false">
         <i class="bi theme-icon bi-moon"></i>
       </button>
 

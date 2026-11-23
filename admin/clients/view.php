@@ -42,7 +42,7 @@ require __DIR__ . '/../../includes/header.php';
   <div class="col-lg-4">
     <div class="card mb-3">
       <div class="card-header"><i class="bi bi-person-vcard me-2"></i><?= e(t('clients.view_title')) ?></div>
-      <div class="card-body p-0 pt-3">
+      <div class="card-body p-0 pt-3 table-responsive table-details">
         <table class="table table-sm mb-0">
           <tr><th class="text-muted ps-3" style="width:45%"><?= e(t('clients.civility')) ?></th><td class="pe-3"><?= e(civility_label($client['civility'])) ?></td></tr>
           <tr><th class="text-muted ps-3"><?= e(t('clients.last_name')) ?></th><td class="pe-3"><?= e($client['last_name']) ?></td></tr>

@@ -25,29 +25,37 @@ document.addEventListener('DOMContentLoaded', function () {
   var sidebar = document.querySelector('.app-sidebar');
   var toggler = document.querySelector('.sidebar-toggler');
   var backdrop = document.querySelector('.sidebar-backdrop');
+  var desktopNav = window.matchMedia('(min-width: 992px)');
   if (toggler && sidebar) {
-    var closeSidebar = function () {
-      sidebar.classList.remove('open');
-      if (backdrop) backdrop.classList.remove('show');
-      toggler.setAttribute('aria-expanded', 'false');
-      document.body.classList.remove('sidebar-open');
+    var setSidebarOpen = function (open) {
+      sidebar.classList.toggle('open', open);
+      sidebar.inert = !desktopNav.matches && !open;
+      if (backdrop) backdrop.classList.toggle('show', open);
+      toggler.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.body.classList.toggle('sidebar-open', open);
     };
-    toggler.setAttribute('aria-controls', '');
-    toggler.setAttribute('aria-expanded', 'false');
-    toggler.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var shouldOpen = !sidebar.classList.contains('open');
-      sidebar.classList.toggle('open', shouldOpen);
-      if (backdrop) backdrop.classList.toggle('show', shouldOpen);
-      toggler.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-      document.body.classList.toggle('sidebar-open', shouldOpen);
+    setSidebarOpen(false);
+    toggler.addEventListener('click', function () {
+      var open = !sidebar.classList.contains('open');
+      setSidebarOpen(open);
+      var link = sidebar.querySelector('.nav-link.active') || sidebar.querySelector('.nav-link');
+      if (open && link) link.focus({ preventScroll: true });
     });
-    if (backdrop) backdrop.addEventListener('click', closeSidebar);
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeSidebar(); });
-    sidebar.querySelectorAll('.nav-link').forEach(function (a) { a.addEventListener('click', closeSidebar); });
-    window.addEventListener('resize', function () {
-      if (window.innerWidth >= 992) closeSidebar();
-    }, { passive: true });
+    toggler.closest('.app-navbar').addEventListener('click', function (ev) {
+      if (!toggler.contains(ev.target) && sidebar.classList.contains('open')) setSidebarOpen(false);
+    }, true);
+    var dismissSidebar = function () {
+      setSidebarOpen(false);
+      toggler.focus({ preventScroll: true });
+    };
+    if (backdrop) backdrop.addEventListener('click', dismissSidebar);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && sidebar.classList.contains('open')) dismissSidebar();
+    });
+    sidebar.querySelectorAll('.nav-link').forEach(function (a) {
+      a.addEventListener('click', function () { if (!desktopNav.matches) dismissSidebar(); });
+    });
+    desktopNav.addEventListener('change', function () { setSidebarOpen(false); });
   }
 
   /* ---------- Sidebar pro : rail icônes + mémoire ---------- */
@@ -64,24 +72,26 @@ document.addEventListener('DOMContentLoaded', function () {
       sidebarReduce.setAttribute('aria-label', label);
       sidebarReduce.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     };
-    var setRail = function (collapsed, save) {
+    var collapsedRail = false;
+    try { collapsedRail = localStorage.getItem('sidebar-collapsed') === '1'; } catch (e) {}
+    var syncRail = function () {
+      var collapsed = desktopNav.matches && collapsedRail;
       sidebar.classList.toggle('sidebar-collapsed', collapsed);
-      document.body.classList.toggle('rail-collapsed', collapsed);
       paintRail(collapsed);
-      if (save !== false) {
-        try { localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0'); } catch (e) {}
-      }
     };
-    var storedRail = null;
-    try { storedRail = localStorage.getItem('sidebar-collapsed'); } catch (e) {}
-    setRail(storedRail === '1', false);
-    sidebarReduce.addEventListener('click', function () {
-      setRail(!sidebar.classList.contains('sidebar-collapsed'));
-    });
+    var toggleRail = function () {
+      if (!desktopNav.matches) return;
+      collapsedRail = !collapsedRail;
+      syncRail();
+      try { localStorage.setItem('sidebar-collapsed', collapsedRail ? '1' : '0'); } catch (e) {}
+    };
+    syncRail();
+    desktopNav.addEventListener('change', syncRail);
+    sidebarReduce.addEventListener('click', toggleRail);
     /* Raccourci pro : [ replie / déplie le rail. */
     document.addEventListener('keydown', function (ev) {
       if ((ev.key === '[' || ev.key === ']' ) && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) {
-        setRail(!sidebar.classList.contains('sidebar-collapsed'));
+        toggleRail();
       }
     });
 
@@ -124,6 +134,25 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  /* ---------- Défilement clavier des tableaux larges ---------- */
+  var tableRegions = document.querySelectorAll('.table-responsive');
+  function updateTableRegion(region) {
+    if (region.scrollWidth > region.clientWidth + 1) {
+      region.tabIndex = 0;
+    } else {
+      region.removeAttribute('tabindex');
+    }
+  }
+  if (tableRegions.length && typeof ResizeObserver === 'function') {
+    var tableResize = new ResizeObserver(function () { tableRegions.forEach(updateTableRegion); });
+    tableRegions.forEach(function (region) {
+      tableResize.observe(region);
+      var table = region.querySelector('table');
+      if (table) tableResize.observe(table);
+    });
+  }
+  tableRegions.forEach(updateTableRegion);
+
   /* ---------- Theme (dark / light) : icône seule ---------- */
   var themeToggle = document.getElementById('themeToggle');
   var themeIcon = document.querySelector('#themeToggle .theme-icon');
@@ -140,6 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (themeToggle) {
       themeToggle.classList.toggle('is-light', isLight);
+      themeToggle.setAttribute('aria-pressed', String(isLight));
     }
   }
 
@@ -224,6 +254,7 @@ function getConfirmText(key) {
 
 function showConfirmPopup(title, message, onConfirm, onCancel, okLabel, cancelLabel, variant) {
   const existing = document.getElementById('confirmPopup');
+  const previousFocus = existing?.__previousFocus || document.activeElement;
   if (existing) {
     const prevCancel = window.__confirm_onCancel;
     existing.remove();
@@ -237,14 +268,14 @@ function showConfirmPopup(title, message, onConfirm, onCancel, okLabel, cancelLa
     : getConfirmText('noteDefault');
 
   const popupHtml = `
-    <div class="confirm-popup${variant === 'danger' ? ' confirm-popup-danger' : ''}" id="confirmPopup" role="dialog" aria-modal="true" aria-labelledby="confirmPopupTitle" aria-describedby="confirmPopupMessage">
+    <div class="confirm-popup${variant === 'danger' ? ' confirm-popup-danger' : ''}" id="confirmPopup" role="dialog" aria-modal="true" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage">
       <div class="card">
         <div class="confirm-header">
           <div class="icon"><i class="bi ${variant === 'danger' ? 'bi-trash3-fill' : 'bi-arrow-repeat'}" aria-hidden="true"></i></div>
-          <h2 id="confirmPopupTitle">${escapeConfirmHtml(title)}</h2>
+          <h2 id="confirmDialogTitle">${escapeConfirmHtml(title)}</h2>
         </div>
         <div class="confirm-body">
-          <p id="confirmPopupMessage">${escapeConfirmHtml(message)}</p>
+          <p id="confirmDialogMessage">${escapeConfirmHtml(message)}</p>
           <div class="confirm-note">${escapeConfirmHtml(noteText)}</div>
         </div>
         <div class="confirm-actions">
@@ -267,16 +298,38 @@ function showConfirmPopup(title, message, onConfirm, onCancel, okLabel, cancelLa
   popup.addEventListener('click', function (e) {
     if (e.target === popup) handleConfirmAnnuler();
   });
-  if (okBtn) okBtn.focus();
+  const initialButton = variant === 'danger' ? cancelBtn : okBtn;
+  if (initialButton) initialButton.focus({ preventScroll: true });
+
+  // Confine keyboard focus to the confirmation dialog; restore it on close.
+  popup.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Tab') return;
+    const focusable = Array.from(popup.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (ev.shiftKey && document.activeElement === first) {
+      ev.preventDefault();
+      last.focus();
+    } else if (!ev.shiftKey && document.activeElement === last) {
+      ev.preventDefault();
+      first.focus();
+    }
+  });
+  popup.__previousFocus = previousFocus;
 }
 
 window.showConfirmPopup = showConfirmPopup;
 
 function hideConfirmPopup() {
   const popup = document.getElementById('confirmPopup');
+  const previousFocus = popup && popup.__previousFocus;
   if (popup) popup.remove();
   window.__confirm_onConfirm = null;
   window.__confirm_onCancel = null;
+  if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
+    previousFocus.focus({ preventScroll: true });
+  }
 }
 
 function handleConfirmConfirmer() {
@@ -404,17 +457,6 @@ document.addEventListener('click', function (e) {
     'danger'
   );
 });
-
-window.confirm = function(msg) {
-  return new Promise((resolve) => {
-    showConfirmPopup(
-      getConfirmText('generic'),
-      msg,
-      () => { resolve(true); },
-      () => { resolve(false); }
-    );
-  });
-};
 
 // Gestion de l Escape key pour fermer le popup (comme une annulation)
 document.addEventListener('keydown', function(e) {
