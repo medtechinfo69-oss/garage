@@ -2047,6 +2047,140 @@ html[data-theme="dark"] .drs-label {
   color: #94a3b8 !important;
 }
 
+/* ============================================================
+   DASHBOARD - Réparations par mois : hover & tooltip fixes
+   (especially December / current month at right edge + dark mode)
+   ============================================================ */
+.dash-repairs-card,
+.dash-repairs-card .card-body {
+  overflow: visible;
+}
+@media (min-width: 992px) {
+  .bars-12 {
+    height: 222px;
+    padding: 38px 4px 0;
+  }
+}
+.bars-12 .bar-tip {
+  bottom: calc(100% - 12px);
+  width: max-content;
+  min-width: 80px;
+  max-width: 220px;
+  z-index: 20;
+}
+/* First & last month tooltips stay inside card bounds with aligned pointer */
+.bars-12 .bar-col:first-child .bar-tip {
+  left: 0;
+  right: auto;
+  transform: translate(0, 6px) scale(.92);
+  transform-origin: bottom left;
+}
+.bars-12 .bar-col:first-child:hover .bar-tip,
+.bars-12 .bar-col:first-child:focus-visible .bar-tip {
+  transform: translate(0, 0) scale(1);
+}
+.bars-12 .bar-col:first-child .bar-tip::after {
+  left: 14px;
+  right: auto;
+  transform: none;
+}
+.bars-12 .bar-col:last-child .bar-tip {
+  left: auto;
+  right: 0;
+  transform: translate(0, 6px) scale(.92);
+  transform-origin: bottom right;
+}
+.bars-12 .bar-col:last-child:hover .bar-tip,
+.bars-12 .bar-col:last-child:focus-visible .bar-tip {
+  transform: translate(0, 0) scale(1);
+}
+.bars-12 .bar-col:last-child .bar-tip::after {
+  left: auto;
+  right: 14px;
+  transform: none;
+}
+/* Current month (e.g. December) hover accent: red glow & subtle warm tint */
+.bars-12 .bar-col.is-current:hover,
+.bars-12 .bar-col.is-current:focus-visible {
+  background: rgba(204, 42, 34, .06);
+}
+.bars-12 .bar-col.is-current:hover .bar-track,
+.bars-12 .bar-col.is-current:focus-visible .bar-track {
+  background: rgba(204, 42, 34, .09);
+  box-shadow: inset 0 0 0 1px rgba(204, 42, 34, .24);
+}
+.bars-12 .bar-col.is-current:hover .bar,
+.bars-12 .bar-col.is-current:focus-visible .bar {
+  box-shadow: 0 6px 18px rgba(204, 42, 34, .48) !important;
+  filter: brightness(1.08);
+}
+.bars-12 .bar-col.is-current .bar-tip {
+  box-shadow: 0 10px 24px rgba(204, 42, 34, .35);
+}
+/* Dark mode hover states for 12-month bars */
+html[data-theme="dark"] .bars-12 .bar-track {
+  background: rgba(255, 255, 255, .04);
+}
+html[data-theme="dark"] .bars-12 .bar-value {
+  background: #232f3e;
+  color: #cbd5e1;
+}
+html[data-theme="dark"] .bars-12 .bar-value.is-zero {
+  background: transparent;
+  color: #64748b;
+}
+html[data-theme="dark"] .bars-12 .bar-col:hover,
+html[data-theme="dark"] .bars-12 .bar-col:focus-visible {
+  background: rgba(255, 255, 255, .06);
+}
+html[data-theme="dark"] .bars-12 .bar-col:hover .bar-track,
+html[data-theme="dark"] .bars-12 .bar-col:focus-visible .bar-track {
+  background: rgba(255, 255, 255, .09);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+}
+html[data-theme="dark"] .bars-12 .bar-col:hover .bar-value,
+html[data-theme="dark"] .bars-12 .bar-col:focus-visible .bar-value {
+  background: #f8fafc;
+  color: #0f172a;
+}
+html[data-theme="dark"] .bars-12 .bar-col.is-current:hover,
+html[data-theme="dark"] .bars-12 .bar-col.is-current:focus-visible {
+  background: rgba(204, 42, 34, .14);
+}
+html[data-theme="dark"] .bars-12 .bar-col.is-current:hover .bar-track,
+html[data-theme="dark"] .bars-12 .bar-col.is-current:focus-visible .bar-track {
+  background: rgba(204, 42, 34, .16);
+  box-shadow: inset 0 0 0 1px rgba(232, 92, 85, .35);
+}
+
+/* KPI sub-text & revenue money overflow protection */
+.stat-sub {
+  font-size: .73rem;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.stat-value-money {
+  font-size: 1.3rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.stat-value-money span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 575.98px) {
+  .stat-sub { white-space: normal; font-size: .68rem; }
+  .stat-value-money { font-size: 1.1rem; }
+}
+html[data-theme="dark"] .stat-value-money { color: #fff; }
+
 /* Mobile: pills single column */
 @media (max-width: 575.98px) {
   .vsp-grid { grid-template-columns: 1fr 1fr; gap: 5px 8px; }
